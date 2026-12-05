@@ -274,7 +274,8 @@ function syncMusic(){
 $('musicBtn').onclick=()=>{musicOn=!musicOn;try{localStorage.setItem('market-music',musicOn?'on':'off')}catch{}syncMusic()};
 document.addEventListener('visibilitychange',syncMusic);syncMusic();
 function playSound(id){const a=sounds[id];a.currentTime=0;a.volume=id==='impact'?.55:.48;a.play().catch(()=>{})}
-const waveLanes=[[0],[1],[-1],[0,1],[-1],[0],[-1,1],[0],[1],[0,-1],[1],[-1,1],[0],[1,0],[-1],[0,1]];
+const roadblock=[-1,0,1];
+const waveLanes=[[0],[1],[-1],[0,1],roadblock,[0],[-1,1],[0],[1],roadblock,[1],[-1,1],[0],[1,0],[-1],roadblock];
 const markerMaterial=new T.MeshBasicMaterial({color:0xb33021,side:T.DoubleSide,transparent:true,opacity:.95,depthWrite:false});
 for(const p of guards){
  p.root.visible=false;p.marker=group();p.marker.visible=false;
@@ -347,12 +348,14 @@ function hitGuard(p){
 function advanceGuards(dt,prevZ,prevX,prevCart){
  while(waveIndex<waveLanes.length&&z>=waveIndex*18.35){
   const slots=waveLanes[waveIndex];
+  const formation=slots===roadblock?{hit:false}:null;
   for(const lane of slots){
    const p=guards.find(actor=>!actor.root.visible);
    if(!p)continue;
    // A solitary lookout can cover the cart's current line. The warning and runner stay on that line.
    p.lane=(slots.length===1&&waveIndex%3===1?targetLane:lane)*laneWidth;p.diverting=0;
-   const stagger=lane===slots[1]?8:0;
+   p.formation=formation;
+   const stagger=!formation&&lane===slots[1]?8:0;
    p.depth=z+26+stagger;p.resolved=false;p.root.visible=true;p.marker.visible=true;
    p.pace=4.4+.12*waveIndex;p.root.rotation.set(0,Math.PI,0);
   }
@@ -379,7 +382,11 @@ function advanceGuards(dt,prevZ,prevX,prevCart){
     const x0=T.MathUtils.lerp(from,to,t0),x1=T.MathUtils.lerp(from,to,t1);
     return p.lane>=Math.min(x0,x1)-lateral&&p.lane<=Math.max(x0,x1)+lateral;
    };
-   if(touches(2.6,.53,.64,prevX,x)||touches(0,1.37,1.24,prevCart,cartX)){hitGuard(p);if(!hearts)break}
+   const cartRadius=p.formation?laneWidth/2+.01:1.24;
+   if(!p.formation?.hit&&(touches(2.6,.53,.64,prevX,x)||touches(0,1.37,cartRadius,prevCart,cartX))){
+    if(p.formation)p.formation.hit=true;
+    hitGuard(p);if(!hearts)break;
+   }
    else if(after < -1.55){p.resolved=true;p.marker.visible=false;dodges++;if(p.diverting)lured++;signal(p,false);hud()}
   }
   if(after < -6&&!p.diverting){p.root.visible=p.marker.visible=false}
