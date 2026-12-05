@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>홍길동 · 장터 추격전</title>
+<link rel="stylesheet" href="./market-ui.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body class="attract">
+<canvas aria-label="홍길동 장터 추격전"></canvas>
+<div id="hud">
+  <header class="run-board" aria-label="주행 현황">
+    <div class="cart-status">
+      <span id="hearts" role="img" aria-label="수레 체력 3 / 3"><i></i><i></i><i></i></span>
+      <span id="distance">곳간까지 302m</span>
+    </div>
+    <div class="delivery-record">
+      <div class="score-line"><b id="points">0</b><span>점</span></div>
+      <div class="lantern-record"><span>배달</span><span id="deliveryCount">0 / 3</span><span id="stops" aria-hidden="true"></span></div>
+    </div>
+  </header>
+  <div id="danger" hidden></div>
+  <div id="ghostTag" hidden>분신</div><div id="guardCall" hidden>저기다!</div><div id="gain" hidden>+100</div><div id="msg"></div>
+</div>
+<div id="controls">
+  <div id="runInfo" aria-label="주행 기록"><span id="speed">0 km/h</span><span>회피 <b id="pursuit">0</b></span><span id="rice">쌀 6자루</span></div>
+  <div id="touch" aria-label="수레 조작">
+    <button data-key="ArrowLeft" aria-label="한 칸 왼쪽"><span class="arrow left"></span><span class="keyname">왼쪽</span></button>
+    <button data-key="Space" id="decoyBtn"><span class="charm" aria-hidden="true">幻</span><span id="decoyState">분신 보내기</span><kbd>SPACE</kbd></button>
+    <button data-key="ArrowRight" aria-label="한 칸 오른쪽"><span class="keyname">오른쪽</span><span class="arrow right"></span></button>
+  </div>
+</div>
+<section id="cover" aria-labelledby="gameTitle">
+  <div class="cover-content">
+    <div class="title-group">
+      <h1 id="gameTitle"><img src="./assets/gildong-title.png" alt="홍길동"><span>장터 추격전</span></h1>
+      <span class="seal" aria-label="활빈당">활<br>빈<br>당</span>
+    </div>
+    <div class="result-heading" hidden>
+      <p id="outcome"></p><h2 id="resultTitle"></h2><p id="resultLead"></p>
+      <dl class="results"><div><dt>도운 집</dt><dd id="resultHomes"></dd></div><div><dt>포졸 회피</dt><dd id="resultDodges"></dd></div><div><dt>점수</dt><dd id="resultPoints"></dd></div></dl>
+    </div>
+    <p id="intro">포졸을 피해 세 집에 쌀을 전하고<br> 관아의 곳간을 열어라.</p>
+    <button id="start" disabled><span id="startLabel">수레 준비 중</span><i aria-hidden="true">→</i></button>
+    <p class="key-guide"><span>← →</span> 이동 <i></i> 분신으로 포졸 한 명 유인</p>
+  </div>
+  <details id="credit"><summary>제작 정보</summary><p>원작 〈홍길동전〉<br>너무바쁜베짱이 · Meshy AI<br>인물 및 수레 모델 CC BY 4.0<br>게임용 채색, 동작 및 수레 부품 추가</p></details>
+</section>
+<button id="musicBtn" type="button" aria-label="음악 끄기" aria-pressed="true" title="배경 음악"><span aria-hidden="true">♫</span></button>
+<script type="module" src="market.js"></script>
+</body></html>
