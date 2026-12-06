@@ -143,3 +143,5 @@ body:not(.attract):not(.finished) #musicBtn{top:auto;bottom:max(56px,calc(env(sa
  #touch button{min-height:52px;min-width:70px}
 }
 
+body.takeover :is(#hud,#controls,#danger,#musicBtn,#msg){visibility:hidden}
+#ownerCall{position:absolute;z-index:5;transform:translate(-50%,-115%);padding:.25em .53em;color:#4d2920;background:#fff1ce;border:2px solid #593723;border-radius:7px;font:800 clamp(15px,3.7vw,24px)/1.2 system-ui;pointer-events:none}#ownerCall:not([hidden])::after{content:"";position:absolute;top:100%;left:40%;border:6px solid transparent;border-top-color:#593723}

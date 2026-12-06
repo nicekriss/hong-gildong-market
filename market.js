@@ -184,9 +184,38 @@ function animatePerson(p,t,run){if(p.cast){
  return;
 }p.body.position.y=Math.abs(Math.sin(t))*.065*run;for(let i=0;i<2;i++){const wave=Math.sin(t+i*Math.PI);p.legs[i].rotation.x=wave*.82*run;p.arms[i].rotation.x=-wave*.68*run}}
 const hero=person('hero',0x388886),cart=group(),wheels=[],sacks=[];
+const cartOwner=person('guard',0x395471);
+cartOwner.root.visible=false;
+let takeover=-1;
+const takeoverDuration=3.5;
+function playTakeover(t,back,portrait){
+ const ease=(n,a,b)=>T.MathUtils.smoothstep(n,a,b);
+ const approach=ease(t,.29,1.31),grab=ease(t,1.20,1.63),recoil=ease(t,1.47,1.99);
+ const launch=ease(t,1.85,3.5),pullback=ease(t,1.95,3.5);
+ const cartZ=-2.7+.32*ease(t,0,1.2)+2.38*launch;
+ cart.position.set(0,.026*Math.sin(launch*12),cartZ);cart.rotation.z=.046*Math.sin(grab*Math.PI);
+ wheels.forEach(w=>w.rotation.x=(cartZ+2.7)*1.57);
+ const handZ=cartZ+2.63;
+ hero.root.position.set(-2.20*(1-approach)-.29*(1-grab),0,handZ-.52*(1-grab));
+ hero.root.rotation.set(-.20*Math.sin(grab*Math.PI)-.14*Math.sin(launch*Math.PI),.97*(1-grab),.16*Math.sin(grab*Math.PI));
+ animatePerson(hero,approach*11+launch*20,t<1.32?.86:launch);
+ cartOwner.root.visible=true;
+ cartOwner.root.position.set(.20+1.3*recoil,.11*Math.sin(recoil*Math.PI),.52+.25*ease(t,0,1.2)-1.92*recoil);
+ cartOwner.root.rotation.set(-.10+.29*Math.sin(recoil*Math.PI),.12-1.3*recoil,-.19*Math.sin(recoil*Math.PI));
+ animatePerson(cartOwner,t*5,.27+.50*Math.sin(recoil*Math.PI));
+ const from=new T.Vector3(-4.7+1.15*grab,1.56+.03*grab,2.66-.87*grab);
+ const target=new T.Vector3(-.36+.27*grab,1.04,cartZ+2.13);
+ camera.position.copy(from).lerp(new T.Vector3(0,portrait?5.9:5.4,-back),pullback);
+ target.lerp(new T.Vector3(0,1.05,9),pullback);camera.lookAt(target);
+ for(const m of hero.animated||[])m.morphTargetInfluences[2]=ease(t,.65,1.33)*(1-.25*launch);
+ for(const m of cartOwner.animated||[])m.morphTargetInfluences[2]=1-recoil;
+}
 shadow(cart,2.7,3.7);
 box(0x9c352b,0,1.1,-1.52,.87,.65,.055,cart);box(gold,0,1.1,-1.558,.36,.36,.04,cart,0,0,Math.PI/4);
 for(const s of [-1,1]){box(timber,s*.82,.79,2,.12,.12,2.8,cart,-.07);
+ const gripStart=new T.Vector3(s*.82,.87,2.34),gripEnd=new T.Vector3(s*.54,1.08,2.91);
+ const gripDir=gripEnd.clone().sub(gripStart),grip=part('cyl',0xaa7848,0,0,0,.15,gripDir.length(),.15,cart);
+ grip.position.copy(gripStart).lerp(gripEnd,.5);grip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),gripDir.normalize());
  const wheel=group(cart);wheel.position.set(s*1.26,.65,-.12);const tire=part('ring',0x443635,0,0,0,1.49,1.49,1.49,wheel,0,Math.PI/2);
  for(let i=0;i<6;i++)box(0x865831,0,0,0,.105,.09,1.19,wheel,i*Math.PI/6);
  part('cyl',gold,0,0,0,.27,.23,.27,wheel,0,0,Math.PI/2);wheels.push(wheel)}
@@ -408,7 +437,7 @@ function start(){
  stores.children.forEach((bag,i)=>{bag.position.set((i%5-2)*1.15,.55+Math.floor(i/10)*.63,(Math.floor(i/5)%2)*1.16);bag.rotation.x=0});
  sacks.forEach((g,i)=>{cart.add(g);g.visible=true;g.scale.setScalar(1);g.rotation.set(0,(i%3-1)*.14,0);g.position.set((i%2-.5)*.94,1.54+Math.floor(i/4)*.53,(Math.floor(i/2)%2-.5)*1.04)});
  speed=11.6;won=false;cheer=null;pulseAge=2;
- guards.forEach(p=>{p.root.visible=p.marker.visible=false;p.feedback.hidden=true;p.cueUntil=0});playing=true;$('cover').hidden=true;hud();music.currentTime=0;syncMusic();
+ guards.forEach(p=>{p.root.visible=p.marker.visible=false;p.feedback.hidden=true;p.cueUntil=0});takeover=0;document.body.classList.add('takeover');playing=true;$('cover').hidden=true;hud();music.currentTime=0;syncMusic();
 }
 function end(success){
  won=success;playing=false;syncMusic();speed=0;$('cover').hidden=false;
@@ -426,6 +455,7 @@ $('start').onclick=()=>{
  start();
 };
 function input(code){
+ if(takeover>=0)return;
  if(code==='Space')useDecoy();else moveLane(code==='ArrowLeft'||code==='KeyA'?1:-1);
 }
 addEventListener('keydown',e=>{
@@ -438,11 +468,22 @@ const loader=new GLTFLoader();let modelsLoaded=0;
 function enableStart(){if(modelsLoaded===4&&document.body.dataset.scenery==='ready'){ready=true;document.body.dataset.models='4';$('start').disabled=false;$('startLabel').textContent='장터로 출발';hud()}}
 function modelReady(){modelsLoaded++;enableStart()}
 function modelError(){$('startLabel').textContent='모델을 불러오지 못했어요'}
-for(const [path,actors] of [['./assets/hero.glb',[hero,double]],['./assets/guard.glb',guards],['./assets/resident.glb',[...people,...helpers]]]){
+for(const [path,actors] of [['./assets/hero.glb',[hero,double]],['./assets/guard.glb',[...guards,cartOwner]],['./assets/resident.glb',[...people,...helpers]]]){
  loader.load(path,({scene:model})=>{
   for(const actor of actors){
    actor.body.visible=false;actor.cast=model.clone(true);actor.root.add(actor.cast);actor.animated=[];
    actor.cast.traverse(m=>{
+    if((actor===hero||actor===cartOwner)&&m.morphTargetInfluences){
+     const g=m.geometry.clone(),p=g.getAttribute('position'),delta=new Float32Array(p.count*3);
+     const smooth=T.MathUtils.smoothstep;
+     for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),h=y/(actor===hero?2.73:2.82);
+      const hand=smooth(Math.abs(x),.22,.41)*smooth(h,.29,.40)*(1-smooth(h,.49,.70));
+      delta[i*3]=Math.sign(x)*.04*hand;
+      delta[i*3+1]=-.07*hand;delta[i*3+2]=.12*hand;
+     }
+     g.morphAttributes.position.push(new T.Float32BufferAttribute(delta,3));m.geometry=g;m.updateMorphTargets();
+    }
     if(m.morphTargetInfluences)actor.animated.push(m);
     if(m.isMesh&&people.includes(actor)){
      const variant=people.indexOf(actor);
@@ -473,7 +514,11 @@ let last=performance.now();function frame(now){
  const realDt=Math.min(Math.max((now-last)/1000,0),.10);
  const dt=realDt*(double.root.visible?.45+.55*T.MathUtils.smoothstep(decoyAge,.85,1.55):1);
  last=now;visualTime+=dt;impactAge+=dt;
- if(playing){
+ if(takeover>=0){
+  takeover+=realDt;
+  if(takeover>=takeoverDuration){takeover=-1;hero.root.rotation.set(0,0,0);document.body.classList.remove('takeover')}
+ }
+ if(playing&&takeover<0){
   const prevZ=z,prevX=x,prevCart=cartX;
   elapsed+=dt;
   const cruise=11.6+Math.min(5,z*.023)+score*.19;
@@ -488,6 +533,10 @@ let last=performance.now();function frame(now){
    if(pad)give(pad);
    if(z>=finish)end(points>=300);
   }
+ }
+ if(takeover<0&&cartOwner.root.visible){
+  cartOwner.root.position.z+=dt*2.7;cartOwner.root.rotation.set(0,0,0);animatePerson(cartOwner,visualTime*10,1);
+  if(z-cartOwner.root.position.z>18)cartOwner.root.visible=false;
  }
  const t=elapsed,step=z*1.55;
  cart.position.set(cartX,Math.sin(step*2)*.027,z);
@@ -530,8 +579,16 @@ let last=performance.now();function frame(now){
   camera.position.set(Math.sin(orbit)*d,2.05,2.68+Math.cos(orbit)*d);
   camera.lookAt(portrait?-.13:-1.15,portrait?1.06:1.28,2.68);
  }
+ if(takeover>=0)playTakeover(takeover,back,portrait);
  camera.updateMatrixWorld();
  skyDome.position.copy(camera.position);
+ const ownerCall=$('ownerCall');
+ ownerCall.hidden=takeover<1.65||takeover>3.16;
+ if(!ownerCall.hidden){
+  const at=cartOwner.root.position.clone().add(new T.Vector3(0,2.98,0)).project(camera);
+  ownerCall.style.left=T.MathUtils.clamp((at.x+1)*50,10,88)+'%';
+  ownerCall.style.top=T.MathUtils.clamp((1-at.y)*50,7,76)+'%';
+ }
  const waypoint=$('danger');
  waypoint.hidden=double.root.visible||points>=300||!nextHouse||nextHouse.pad.position.z-z>=34;
  if(!waypoint.hidden){
